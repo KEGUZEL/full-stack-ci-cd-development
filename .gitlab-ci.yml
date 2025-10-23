@@ -1,0 +1,68 @@
+stages:
+  - build
+  - push
+
+variables:
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
+
+# Docker in Docker (DinD)
+services:
+  - docker:dind
+
+before_script:
+  - docker login -u "$DOCKERHUB_USERNAME" -p "$DOCKERHUB_TOKEN"
+
+# ============================
+# Backend Build & Push
+# ============================
+build_backend:
+  stage: build
+  image: docker:latest
+  script:
+    - echo "Building backend image..."
+    - docker build -t $BACKEND_IMAGE:latest ./backend
+    - docker tag $BACKEND_IMAGE:latest $BACKEND_IMAGE:${CI_COMMIT_SHORT_SHA}
+  artifacts:
+    paths:
+      - backend/
+  only:
+    - main
+
+push_backend:
+  stage: push
+  image: docker:latest
+  script:
+    - echo "Pushing backend image..."
+    - docker push $BACKEND_IMAGE:latest
+    - docker push $BACKEND_IMAGE:${CI_COMMIT_SHORT_SHA}
+  needs: ["build_backend"]
+  only:
+    - main
+
+# ============================
+# Frontend Build & Push
+# ============================
+build_frontend:
+  stage: build
+  image: docker:latest
+  script:
+    - echo "Building frontend image..."
+    - docker build -t $FRONTEND_IMAGE:latest ./frontend
+    - docker tag $FRONTEND_IMAGE:latest $FRONTEND_IMAGE:${CI_COMMIT_SHORT_SHA}
+  artifacts:
+    paths:
+      - frontend/
+  only:
+    - main
+
+push_frontend:
+  stage: push
+  image: docker:latest
+  script:
+    - echo "Pushing frontend image..."
+    - docker push $FRONTEND_IMAGE:latest
+    - docker push $FRONTEND_IMAGE:${CI_COMMIT_SHORT_SHA}
+  needs: ["build_frontend"]
+  only:
+    - main
