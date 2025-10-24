@@ -82,19 +82,14 @@ push_frontend:
 deploy_to_vm:
   stage: deploy
   image: alpine:latest
-  before_script:
-    - apk add --no-cache openssh-client
+  tags:
+    - ubuntu-local
   script:
-    - echo "🚀 Deploying latest images to Ubuntu VM..."
-    # Private key'i SSH ajanına ekle
-    - mkdir -p ~/.ssh
-    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
-    - chmod 600 ~/.ssh/id_rsa
-    - ssh -o StrictHostKeyChecking=no $SSH_USER@$SSH_HOST "
-        cd ~/full-stack-fastapi-postgresql &&
-        sudo docker compose pull &&
-        sudo docker compose up -d --remove-orphans
-      "
+    - echo "🚀 Local deploy on ubuntu-local runner..."
+    - docker login -u "$DOCKERHUB_USERNAME" -p "$DOCKERHUB_TOKEN"
+    - docker compose pull
+    - docker compose up -d --remove-orphans
+
   only:
     - master
   when: on_success
