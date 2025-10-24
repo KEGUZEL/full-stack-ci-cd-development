@@ -20,12 +20,14 @@ build_backend:
   stage: build
   image: docker:latest
   script:
-    - echo "Building backend image..."
+    - echo "🚀 Building backend image..."
     - docker build -t $BACKEND_IMAGE:latest ./backend
     - docker tag $BACKEND_IMAGE:latest $BACKEND_IMAGE:${CI_COMMIT_SHORT_SHA}
+    # Image'ı artifact olarak kaydet
+    - docker save $BACKEND_IMAGE:latest > backend.tar
   artifacts:
     paths:
-      - backend/
+      - backend.tar
   only:
     - master
 
@@ -33,7 +35,8 @@ push_backend:
   stage: push
   image: docker:latest
   script:
-    - echo "Pushing backend image..."
+    - echo "📦 Loading and pushing backend image..."
+    - docker load < backend.tar
     - docker push $BACKEND_IMAGE:latest
     - docker push $BACKEND_IMAGE:${CI_COMMIT_SHORT_SHA}
   needs: ["build_backend"]
@@ -47,12 +50,14 @@ build_frontend:
   stage: build
   image: docker:latest
   script:
-    - echo "Building frontend image..."
+    - echo "🚀 Building frontend image..."
     - docker build -t $FRONTEND_IMAGE:latest ./frontend
     - docker tag $FRONTEND_IMAGE:latest $FRONTEND_IMAGE:${CI_COMMIT_SHORT_SHA}
+    # Image'ı artifact olarak kaydet
+    - docker save $FRONTEND_IMAGE:latest > frontend.tar
   artifacts:
     paths:
-      - frontend/
+      - frontend.tar
   only:
     - master
 
@@ -60,9 +65,11 @@ push_frontend:
   stage: push
   image: docker:latest
   script:
-    - echo "Pushing frontend image..."
+    - echo "📦 Loading and pushing frontend image..."
+    - docker load < frontend.tar
     - docker push $FRONTEND_IMAGE:latest
     - docker push $FRONTEND_IMAGE:${CI_COMMIT_SHORT_SHA}
   needs: ["build_frontend"]
   only:
     - master
+
