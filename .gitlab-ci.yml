@@ -37,6 +37,7 @@ push_backend:
   script:
     - echo "📦 Loading and pushing backend image..."
     - docker load < backend.tar
+    - docker tag $BACKEND_IMAGE:latest $BACKEND_IMAGE:${CI_COMMIT_SHORT_SHA}
     - docker push $BACKEND_IMAGE:latest
     - docker push $BACKEND_IMAGE:${CI_COMMIT_SHORT_SHA}
   needs: ["build_backend"]
@@ -67,6 +68,7 @@ push_frontend:
   script:
     - echo "📦 Loading and pushing frontend image..."
     - docker load < frontend.tar
+    - docker tag $FRONTEND_IMAGE:latest $FRONTEND_IMAGE:${CI_COMMIT_SHORT_SHA}
     - docker push $FRONTEND_IMAGE:latest
     - docker push $FRONTEND_IMAGE:${CI_COMMIT_SHORT_SHA}
   needs: ["build_frontend"]
