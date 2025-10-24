@@ -27,7 +27,7 @@ build_backend:
     paths:
       - backend/
   only:
-    - main
+    - master
 
 push_backend:
   stage: push
@@ -38,7 +38,7 @@ push_backend:
     - docker push $BACKEND_IMAGE:${CI_COMMIT_SHORT_SHA}
   needs: ["build_backend"]
   only:
-    - main
+    - master
 
 # ============================
 # Frontend Build & Push
@@ -54,7 +54,7 @@ build_frontend:
     paths:
       - frontend/
   only:
-    - main
+    - master
 
 push_frontend:
   stage: push
@@ -65,4 +65,4 @@ push_frontend:
     - docker push $FRONTEND_IMAGE:${CI_COMMIT_SHORT_SHA}
   needs: ["build_frontend"]
   only:
-    - main
+    - master
