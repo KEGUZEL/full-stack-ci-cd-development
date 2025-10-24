@@ -75,3 +75,28 @@ push_frontend:
   only:
     - master
 
+# ============================
+# Deploy to Ubuntu VM
+# ============================
+deploy_to_vm:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache openssh-client
+  script:
+    - echo "🚀 Deploying latest images to Ubuntu VM..."
+    # Private key'i SSH ajanına ekle
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh -o StrictHostKeyChecking=no $SSH_USER@$SSH_HOST "
+        cd ~/full-stack-fastapi-postgresql &&
+        sudo docker compose pull &&
+        sudo docker compose up -d --remove-orphans
+      "
+  only:
+    - master
+  when: on_success
+  needs:
+    - push_backend
+    - push_frontend
