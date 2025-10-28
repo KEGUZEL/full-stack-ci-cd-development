@@ -12,7 +12,6 @@ variables:
   VERSION_PATCH: "${CI_PIPELINE_IID}"
   VERSION_TAG: "v${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}"
 
-# Docker in Docker (DinD)
 services:
   - docker:dind
 
@@ -29,7 +28,6 @@ build_backend:
     - echo "🚀 Building backend image..."
     - docker build -t $BACKEND_IMAGE:latest ./backend
     - docker tag $BACKEND_IMAGE:latest $BACKEND_IMAGE:${CI_COMMIT_SHORT_SHA}
-    # Image'ı artifact olarak kaydet
     - docker save $BACKEND_IMAGE:latest > backend.tar
   artifacts:
     paths:
@@ -49,8 +47,7 @@ push_backend:
     - echo "🏷️ Tagging image as ${VERSION_TAG}"
     - docker tag $BACKEND_IMAGE:latest $BACKEND_IMAGE:${VERSION_TAG}
     - docker push $BACKEND_IMAGE:${VERSION_TAG}
-
- needs: ["build_backend"]
+  needs: ["build_backend"]
   only:
     - master
 
@@ -64,7 +61,6 @@ build_frontend:
     - echo "🚀 Building frontend image..."
     - docker build -t $FRONTEND_IMAGE:latest ./frontend
     - docker tag $FRONTEND_IMAGE:latest $FRONTEND_IMAGE:${CI_COMMIT_SHORT_SHA}
-    # Image'ı artifact olarak kaydet
     - docker save $FRONTEND_IMAGE:latest > frontend.tar
   artifacts:
     paths:
@@ -84,8 +80,7 @@ push_frontend:
     - echo "🏷️ Tagging image as ${VERSION_TAG}"
     - docker tag $FRONTEND_IMAGE:latest $FRONTEND_IMAGE:${VERSION_TAG}
     - docker push $FRONTEND_IMAGE:${VERSION_TAG}
-
- needs: ["build_frontend"]
+  needs: ["build_frontend"]
   only:
     - master
 
@@ -102,15 +97,18 @@ deploy_to_vm:
     - docker login -u "$DOCKERHUB_USERNAME" -p "$DOCKERHUB_TOKEN"
     - docker compose pull
     - docker compose up -d --remove-orphans
-
   only:
     - master
   when: on_success
   needs:
     - push_backend
     - push_frontend
+
+# ============================
+# Tag Release
+# ============================
 tag_release:
-  stage: post
+  stage: tag_release
   image: alpine:latest
   before_script:
     - apk add --no-cache git
@@ -122,32 +120,5 @@ tag_release:
     - git push https://${GITLAB_USER}:${GITLAB_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git --tags
   only:
     - master
-# ============================
-# Auto Tag Release
-# ============================
-auto_tag_release:
-  stage: tag_release
-  image: alpine/git
-  before_script:
-    # Token ile git push erişimini ayarla
-    - git config --global user.name "gitlab-ci"
-    - git config --global user.email "ci-runner@gitlab.com"
-    - git config --global credential.helper store
-    - echo "https://oauth2:${CI_GITLAB_TOKEN}@gitlab.com" > ~/.git-credentials
-  script:
-    - echo "🏷️ Creating and pushing new version tag..."
-    # 1️⃣ En son tag'i bul
-    - |
-      latest_tag=$(git describe --tags `git rev-list --tags --max-count=1` 2>/dev/null || echo "v0.0.0")
-      echo "Current tag: $latest_tag"
-      IFS='.' read -r major minor patch <<< "${latest_tag//v/}"
-      new_tag="v$major.$minor.$((patch+1))"
-      echo "Next tag: $new_tag"
-    # 2️⃣ Yeni tag oluştur ve push et
-    - git tag -a "$new_tag" -m "Auto release $new_tag"
-    - git push origin "$new_tag"
-  only:
-    - master
-  when: on_success
   needs:
     - deploy_to_vm
