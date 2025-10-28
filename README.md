@@ -40,3 +40,12 @@ This project implements a **fully automated CI/CD pipeline** using **GitLab CI/C
 - The pipeline has been tested successfully — all stages **passed** 🟢  
 
 ![Pipeline Status](https://img.shields.io/badge/GitLab%20CI%2FCD-Passed-brightgreen?logo=gitlab&style=flat-square)
+---
+
+> **Note:**  
+> This repository currently contains two branches:
+> - **main** — Documentation and project overview (this README file)  
+> - **master** — Full project source code (backend, frontend, and CI/CD configurations)
+
+To view the complete project files, switch to the **master** branch on GitHub.
+
